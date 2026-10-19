@@ -54,7 +54,7 @@ export const CrystalParameterSchema = z.object({
   defaultValue: z.unknown().optional(),
   allowNull: z.boolean(),
   allowMultiple: z.boolean(),
-  valueList: z.array(z.unknown()).nullable().optional(),
+  valueList: z.union([z.array(z.unknown()), z.literal("[REDACTED]")]).nullable().optional(),
   cascadingParent: NullableString,
   isOptional: z.boolean(),
   description: NullableString,
@@ -122,6 +122,13 @@ const CrystalCustomFunctionSchema = z.object({
   language: z.string(),
 }).passthrough();
 
+const ExtraDefinitions = {
+  groups: z.array(z.object({ name: z.string(), field: z.string(), condition: z.number() }).passthrough()).optional(),
+  sorts: z.array(z.object({ field: z.string(), direction: z.string(), type: z.string() }).passthrough()).optional(),
+  summaries: z.array(z.object({ name: z.string(), field: z.string(), operation: z.string(), groupField: NullableString }).passthrough()).optional(),
+  selection: z.object({ record: z.string(), group: z.string(), savedData: z.string() }).optional(),
+};
+
 export const CrystalReportMetadataSchema = z.object({
   title: NullableString,
   subject: NullableString,
@@ -141,6 +148,7 @@ export const CrystalReportMetadataSchema = z.object({
 }).passthrough();
 
 export const CrystalSubreportSchema = z.object({
+  ...ExtraDefinitions,
   name: z.string(),
   reportName: z.string(),
   linkFields: z.array(z.object({
@@ -159,6 +167,7 @@ export const CrystalSubreportSchema = z.object({
 }).passthrough();
 
 export const CrystalReportSchema = z.object({
+  ...ExtraDefinitions,
   format: z.literal("crystal"),
   filePath: z.string(),
   fileName: z.string(),
@@ -194,6 +203,7 @@ const SENSITIVE_KEY = /(?:password|passwd|pwd|credential|secret|token|user(?:nam
 const PARAMETER_VALUE_KEY = /^(?:defaultValue|currentValue|value|values|valueList)$/i;
 
 export function redactSecrets<T>(value: T): T {
+  if (typeof value === "string") return value.replace(/\b(password|passwd|pwd|user\s*id|username|token|secret)\s*=\s*(?:"[^"]*"|'[^']*'|[^;\s]+)/gi, "$1=[REDACTED]") as T;
   if (Array.isArray(value)) {
     return value.map((item) => redactSecrets(item)) as T;
   }

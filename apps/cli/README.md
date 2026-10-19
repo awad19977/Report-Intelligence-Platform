@@ -1,8 +1,6 @@
 # @report-intelligence/cli
 
-Preview command-line interface for the Report Intelligence Platform.
-
-> This package currently exposes the planned command surface, but the commands are not yet connected to a report worker. It is published as a preview and must not be relied on for production extraction.
+Command-line access to Crystal inspection, dependency analysis, documentation and indexed search. These features describe the development checkout; publish updated packages before relying on them from the existing npm release.
 
 ## Install
 
@@ -11,7 +9,9 @@ npm install --global @report-intelligence/cli
 rip --help
 ```
 
-The read, formulas, parameters, SQL, search, documentation, validation, and export commands remain previews. `rip doctor`, `rip mcp`, and `rip agents install` are functional.
+`read`, `formulas`, `parameters`, `sql`, `dependencies`, `document`, `search`, `validate`, `integrity`, `doctor`, `mcp`, `serve` and `agents install` use the shared runtime/MCP implementation. Runtime export is outside v1 and returns an explicit nonzero unsupported error.
+
+See the [analysis and CLI guide](../../docs/intelligence-tools.md) and [HTTPS remote/service guide](../../docs/remote-workers.md). CLI `--config`, `--worker` and `--reports` overrides take precedence over environment/file defaults. Remote clients use Windows-host report paths unchanged.
 
 ```sh
 rip doctor --report C:\reports\example.rpt

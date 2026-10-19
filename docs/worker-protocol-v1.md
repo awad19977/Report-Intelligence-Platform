@@ -32,6 +32,12 @@ The initial commands are:
 - `health_check`
 - `shutdown`
 
+The v1 completion adds optional `groups`, `sorts`, `summaries`, and `selection` definitions to main and embedded report JSON, plus static formatting and parameter default values. Geometry is expressed in inches, fonts in points, and colors as signed ARGB integers. These additions preserve protocol `1.0` and existing read commands. Unknown or inaccessible SDK features remain warnings; conditional-formatting expressions and saved rows are not claimed as complete extraction.
+
+Read timeouts terminate the failed worker and reject pending calls. A subsequent MCP request reconnects; the failed request is not automatically retried. Concurrent reconnects share startup, and stale process-exit events cannot disconnect the replacement worker. These are read-only semantics, not a write-retry contract.
+
+Remote operation uses standard MCP over HTTPS around this local worker boundary; it does not expose arbitrary worker commands. See [remote deployment](remote-workers.md).
+
 ## Success envelope
 
 ```json

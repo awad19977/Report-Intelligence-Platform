@@ -10,10 +10,11 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         node-version: [20.x, 22.x, 24.x]
 
     steps:
@@ -37,3 +38,18 @@ jobs:
 
       - name: Test
         run: npm test
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Verify Community worker distribution
+        run: node distributions/crystal-worker-community-win32-x64/verify-package.cjs
+
+      - name: Compile optional Windows service launcher
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $taskCompiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          $taskOutput = Join-Path $env:RUNNER_TEMP 'RipService.exe'
+          & $taskCompiler /nologo /target:exe ('/out:' + $taskOutput) /reference:System.ServiceProcess.dll apps/mcp-server/service/RipService.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

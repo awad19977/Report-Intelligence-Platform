@@ -28,7 +28,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=1",
     "lint": "eslint src --ext .ts"
   },
   "engines": { "node": ">=20.0.0" },

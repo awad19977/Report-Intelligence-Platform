@@ -6,6 +6,8 @@ Deliver Crystal MCP v1: a production-ready MCP server that lets AI agents read a
 
 The authoritative detailed plan is [CRYSTAL_MCP_V1_PLAN.md](CRYSTAL_MCP_V1_PLAN.md). This file provides the implementation order and current-state summary.
 
+Current evidence: [2026-10-20 completion record](docs/v1-completion-2026-10-20.md). V1 implementation is complete under the requested sanitized-fixture exclusion; target platform/deployment limits are recorded explicitly. The [v2 editing plan](CRYSTAL_MCP_V2_PLAN.md) remains proposed and editing is not enabled.
+
 ## Scope correction
 
 Earlier plans made generalized plugin orchestration, gRPC everywhere, numerous core-service processes, and a universal Report IR prerequisites for the first release. They are no longer on the critical path.
@@ -21,7 +23,7 @@ MCP client
     -> .rpt
 ```
 
-Use stdio locally first. Preserve a transport boundary so remote gRPC can be added later without changing MCP tools.
+Use local stdio or the implemented authenticated HTTPS MCP host/proxy with identical tools. Experimental gRPC is outside the active path.
 
 ## Current implementation state
 
@@ -34,14 +36,17 @@ Use stdio locally first. Preserve a transport boundary so remote gRPC can be add
 - MCP tool descriptions.
 - Initial protocol-buffer and gRPC transport experiments.
 
-### Remaining product gaps
+### Delivered v1 surface and remaining checks
 
-- The MCP `read_report` path is implemented; the remaining read-only tools are not yet wired.
-- The CLI commands are placeholders.
-- Worker startup is configurable; automatic runtime discovery remains planned.
-- Mock-worker tests exist, but there is no sanitized real-report fixture yet.
-- Public and commercial source boundaries are physically separated.
-- `core-service.proto` contains duplicate service/message declarations and is not a v1 dependency.
+- Sixteen MCP tools: extraction, dependency graphs, documentation, scoped/collection search, structural validation and integrity.
+- Functional CLI, automatic worker discovery, local/remote doctor and file/environment/CLI configuration.
+- Content-hash index with redacted persistent snapshots, bounds, worker invalidation and deleted-file pruning.
+- Groups, sorts, summaries, selection formulas, parameter defaults and static formatting; unsupported SDK details remain warnings.
+- Authenticated HTTPS MCP hosting, portable stdio proxy, optional Windows SCM launcher and installation runbook.
+- Zero dependency audit findings; rebuilt/staged Community binary; fresh local-tarball consumer verification.
+- Sanitized real-report regression fixtures are excluded by user request.
+- Windows local/remote and native Linux protocol access are verified. Native macOS CI execution and actual SCM/account deployment remain unverified operational checks.
+- No publication, push or version bump has occurred. V2 editing and future platform milestones remain separate.
 
 ## Implementation order
 
@@ -194,4 +199,4 @@ Crystal MCP v1 is not complete until:
 
 ## Next implementation task
 
-Select a sanitized `.rpt` fixture and run the opt-in real-worker `read_report` test with before/after SHA-256 verification, then begin Milestone 2 extraction one capability at a time.
+V1 source work is complete with the requested fixture exclusion. Continue with the first verified text-object save-as slice in the [v2 proposal](CRYSTAL_MCP_V2_PLAN.md); preserve the source and prove output persistence before exposing edits. Keep platform/deployment evidence separate from code completion, and select fresh package versions before any future publication.

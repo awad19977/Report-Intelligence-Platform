@@ -102,7 +102,17 @@ These decisions govern Crystal MCP v1. Older research recommendations remain use
 
 **Consequences:** Input authorization and redaction are release requirements, not optional enterprise features.
 
-## Deferred decisions
+## ADR-011: Standard MCP HTTPS is the first remote deployment
+
+**Status:** Implemented for v1 completion, 2026-10-20
+
+**Decision:** Host the existing MCP tool factory on authenticated TLS-only Streamable HTTP on Windows, and offer a portable stdio proxy. Authorize report roots on the Windows host and reference bearer credentials through restricted files.
+
+**Rationale:** This preserves the existing tool contracts and local SDK isolation without introducing a second remote RPC protocol or distributing SAP components to clients.
+
+**Consequences:** Local stdio stays the default. Remote reports reside under configured Windows roots; file uploads, worker farms and remote editing are deferred. Optional SCM hosting uses a public launcher around the same Node entry point. Experimental gRPC remains outside the active path. See the [completion record](docs/v1-completion-2026-10-20.md) for measured platform/service evidence and remaining target checks.
+
+## Remaining deferred decisions
 
 The following require evidence from later milestones:
 

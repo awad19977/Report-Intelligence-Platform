@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { realpath, stat } from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
+import { homedir } from "node:os";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
@@ -19,6 +21,10 @@ import winston from "winston";
 import { z } from "zod";
 import { resolveCrystalWorker } from "./worker-resolution.js";
 import { doctorCommand } from "./doctor.js";
+import { AnalysisTools, analysisToolDefinitions } from "./analysis-tools.js";
+import { ReportIndex } from "./report-index.js";
+import { serveRemote, proxyRemote } from "./remote.js";
+import { loadConfiguration } from "./config.js";
 
 const ALL_LOG_LEVELS = ["error", "warn", "info", "http", "verbose", "debug", "silly"];
 const DEFAULT_MAX_REPORT_BYTES = 256 * 1024 * 1024;
@@ -76,6 +82,7 @@ const ReadRunningTotalsInputSchema = z.object({
 interface ServerConfig {
   allowedReportRoots: string[];
   maxReportBytes: number;
+  index: ReportIndex;
 }
 
 class ToolError extends Error {
@@ -86,6 +93,7 @@ class ToolError extends Error {
 }
 
 function createServer(worker: CrystalWorkerClient, config: ServerConfig): Server {
+  const analysis = new AnalysisTools(worker, config.allowedReportRoots, config.index, (file) => authorizeReportPath(file, config));
   const server = new Server(
     { name: "report-intelligence-platform", version: "0.1.2" },
     { capabilities: { tools: {} } },
@@ -217,6 +225,7 @@ function createServer(worker: CrystalWorkerClient, config: ServerConfig): Server
           required: ["filePath"],
         },
       },
+      ...analysisToolDefinitions,
     ],
   }));
 
@@ -232,11 +241,17 @@ function createServer(worker: CrystalWorkerClient, config: ServerConfig): Server
       && request.params.name !== "read_objects"
       && request.params.name !== "read_subreports"
       && request.params.name !== "read_running_totals"
+      && !analysis.has(request.params.name)
     ) {
       return toolFailure("UNSUPPORTED_FEATURE", `Tool '${request.params.name}' is not available in this milestone`);
     }
 
     try {
+      if (!worker.isConnected) await worker.connect();
+      if (analysis.has(request.params.name)) {
+        const result = await analysis.call(request.params.name, request.params.arguments ?? {});
+        return toolSuccess(redactSecrets(result.data), result.warnings);
+      }
       if (request.params.name === "read_running_totals") {
         const input = ReadRunningTotalsInputSchema.parse(request.params.arguments ?? {});
         const filePath = await authorizeReportPath(input.filePath, config);
@@ -443,6 +458,10 @@ async function resolveAllowedRoots(value: string | undefined): Promise<string[]>
 }
 
 async function main(): Promise<void> {
+  if (process.env["RIP_REMOTE_URL"] && process.argv[2] !== "serve") {
+    await proxyRemote(process.env["RIP_REMOTE_URL"]!);
+    return;
+  }
   const resolution = await resolveCrystalWorker({
     explicitPath: process.env["CRYSTAL_WORKER_PATH"],
   });
@@ -456,12 +475,26 @@ async function main(): Promise<void> {
     logger,
   });
 
+  const allowedReportRoots = await resolveAllowedRoots(process.env["RIP_ALLOWED_REPORT_ROOTS"]);
+  const workerFile = await stat(resolution.workerPath);
+  const indexKey = createHash("sha256").update(JSON.stringify([allowedReportRoots, resolution.workerPath, workerFile.size, workerFile.mtimeMs, process.env["CRYSTAL_WORKER_ARGS"]])).digest("hex");
   const config: ServerConfig = {
-    allowedReportRoots: await resolveAllowedRoots(process.env["RIP_ALLOWED_REPORT_ROOTS"]),
+    allowedReportRoots,
     maxReportBytes: parsePositiveInteger(process.env["RIP_MAX_REPORT_BYTES"], DEFAULT_MAX_REPORT_BYTES),
+    index: new ReportIndex(process.env["RIP_INDEX_PATH"] === "off" ? undefined : process.env["RIP_INDEX_PATH"] ?? path.join(homedir(), ".cache", "report-intelligence", `${indexKey}.json`), `v1-intelligence-1:${indexKey}`),
   };
 
   await worker.connect();
+  if (process.argv[2] === "serve") {
+    try { await serveRemote(() => createServer(worker, config)); }
+    catch (error) { await worker.disconnect(); throw error; }
+    const stop = async () => { await worker.disconnect(); process.exitCode = 0; };
+    process.once("SIGINT", () => void stop());
+    process.once("SIGTERM", () => void stop());
+    process.stdin.once("end", () => { process.emit("SIGTERM"); });
+    process.stdin.resume();
+    return;
+  }
   const server = createServer(worker, config);
   const transport = new StdioServerTransport();
   await server.connect(transport);
@@ -485,9 +518,11 @@ async function main(): Promise<void> {
   process.stdin.once("end", () => void shutdown());
 }
 
-const command = process.argv[2] === "doctor"
-  ? doctorCommand(process.argv.slice(3))
-  : main();
+const command = loadConfiguration().then(async () => {
+  if (process.argv[2] === "doctor") return await doctorCommand(process.argv.slice(3));
+  await main();
+  return undefined;
+});
 
 command.catch((error: unknown) => {
   logger.error("MCP server failed", {

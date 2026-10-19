@@ -44,7 +44,7 @@ describe.skipIf(!workerPath || !reportPath)("real Crystal MCP read tools", () =>
         "read_running_totals",
       ];
       const listed = await client.listTools();
-      expect(listed.tools.map((tool) => tool.name)).toEqual(expectedTools);
+      expect(listed.tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(expectedTools));
 
       const outputs = new Map<string, unknown>();
       for (const name of expectedTools) {

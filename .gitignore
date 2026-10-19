@@ -37,6 +37,7 @@ pnpm-debug.log*
 
 # Local environment and secrets
 .env
+rip.config.json
 .env.*
 !.env.example
 *.local

@@ -4,6 +4,8 @@
 
 This document is the authoritative implementation plan for the current milestone.
 
+Status updated 2026-10-20: Milestone 0-4 source implementation is complete under the user's explicit exclusion of sanitized real-report regression fixtures. See the [completion record](docs/v1-completion-2026-10-20.md) for measured evidence, known SDK limits, native macOS/SCM validation limits and unpublished release state. The [initial review](docs/v1-readiness-review-2026-10-19.md) is historical; the [v2 editing plan](CRYSTAL_MCP_V2_PLAN.md) remains proposed.
+
 The broader Report Intelligence Platform remains the long-term product vision, but the active objective is narrower: deliver a production-ready Crystal Reports MCP that can read real `.rpt` files through the supported SAP Crystal Reports runtime.
 
 When another planning document conflicts with this plan, this document takes precedence. Files under `00 Research/` are research inputs, not approved implementation requirements.
@@ -326,17 +328,13 @@ For each sanitized `.rpt` fixture, retain:
 
 A missing Crystal runtime or unavailable fixture environment is a validation gap, not a passing test.
 
-## Current implementation backlog
+## Current implementation status
 
-The versioned worker protocol, canonical `Report` response schema, configurable worker lifecycle, `read_report` MCP integration, path authorization, error mapping, and mock-worker integration tests are complete.
+The local reader, six analysis/search/documentation/validation tools, CLI workflows, incremental index, runtime diagnostics, authenticated HTTPS transport and optional service launcher are implemented. Real reports pass all 16 tools without changing source hashes; a native Linux client has read the Windows runtime over verified TLS. Fresh local npm consumers discover the bundled worker and use the new capabilities.
 
-Next, in order:
+Sanitized real-report regression fixtures are excluded by user request. Unsupported conditional-formatting expressions remain explicit warnings. Native macOS execution, actual SCM/account deployment and deployment-owner licensing confirmation are not claimed as measured; see the completion record. No packages have been published or versions bumped.
 
-1. Select and document the first sanitized `.rpt` fixture.
-2. Confirm the Windows test host's Crystal licensing status.
-3. Run the opt-in real-worker test and verify identical before/after file hashes.
-4. Add the required Milestone 2 fixture matrix and golden JSON outputs.
-5. Expand one read-only capability at a time through the proven protocol path.
+Future work begins with the [v2 editing proposal](CRYSTAL_MCP_V2_PLAN.md). Runtime export is a later capability rather than a Milestone 0-4 deliverable; its CLI placeholder now returns an explicit unsupported error.
 
 ## Questions that do not block Milestone 1
 

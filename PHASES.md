@@ -2,6 +2,8 @@
 
 This roadmap implements the active Crystal MCP v1 plan. Detailed acceptance criteria are in [CRYSTAL_MCP_V1_PLAN.md](CRYSTAL_MCP_V1_PLAN.md).
 
+Status refreshed 2026-10-20 from the [completion record](docs/v1-completion-2026-10-20.md). Sanitized real-report regression fixtures are excluded by user request. The [v2 editing plan](CRYSTAL_MCP_V2_PLAN.md) is proposed; implementation is pending.
+
 ## Milestone 0: Planning alignment
 
 Status: Complete
@@ -14,7 +16,7 @@ Status: Complete
 
 ## Milestone 1: `read_report` vertical slice
 
-Status: In progress — mock-worker path complete; licensed Crystal runtime verification pending
+Status: Local vertical slice verified, including fresh npm-consumer discovery and unchanged real-report source hashes. Cleared fixtures are excluded; deployment-owner licensing confirmation remains external.
 
 - Version the Node-to-worker protocol.
 - Make the worker path configurable.
@@ -30,7 +32,7 @@ Definition of done: an external MCP client reads a real report and receives vali
 
 ## Milestone 2: Complete read-only extraction
 
-Status: Planned
+Status: Implemented for the supported SDK surface, including added groups/sorts/selection/summaries/defaults/static formatting and explicit conditional-formatting warnings. Sanitized fixture matrix is excluded.
 
 - Metadata and page settings.
 - Data sources, tables, fields, joins, commands, and SQL.
@@ -46,7 +48,7 @@ Definition of done: the supported extraction surface is accurate, stable, secret
 
 ## Milestone 3: Intelligence layer
 
-Status: Planned
+Status: Implemented and verified through deterministic acceptance questions, MCP integration and private real-report runs
 
 - Dependency graph.
 - Markdown documentation.
@@ -58,7 +60,7 @@ Definition of done: an agent can answer representative business and maintenance 
 
 ## Milestone 4: Setup and remote workers
 
-Status: Planned
+Status: Local setup, authenticated HTTPS, portable stdio proxy and optional SCM launcher implemented. Real Windows HTTPS, native Linux MCP access and launcher console lifecycle verified; native macOS CI execution and actual target SCM/account deployment remain operational checks.
 
 - `rip doctor` diagnostics.
 - Crystal runtime and worker discovery.
@@ -71,7 +73,7 @@ Definition of done: local Windows and remote cross-platform deployments use the 
 
 ## Milestone 5: Safe editing
 
-Status: Future
+Status: Proposed as v2; no editing implementation enabled. See [CRYSTAL_MCP_V2_PLAN.md](CRYSTAL_MCP_V2_PLAN.md) for contracts, sequencing, and verification gates.
 
 - Save-as by default.
 - Formula updates.

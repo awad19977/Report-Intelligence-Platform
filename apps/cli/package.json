@@ -1,7 +1,7 @@
 {
   "name": "@report-intelligence/cli",
   "version": "0.1.2",
-  "description": "Preview command-line interface for the Report Intelligence Platform.",
+  "description": "Crystal Reports inspection, analysis, documentation, indexed search and remote MCP command-line interface.",
   "license": "LGPL-3.0-only",
   "author": "Awad Emad",
   "homepage": "https://github.com/awad19977/Report-Intelligence-Platform#readme",
@@ -25,11 +25,12 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch",
     "start": "node dist/index.js",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=1",
     "lint": "eslint src --ext .ts"
   },
   "engines": { "node": ">=20.0.0" },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.1",
     "@report-intelligence/core": "^0.1.0",
     "@report-intelligence/plugin-api": "^0.1.0",
     "@report-intelligence/mcp-server": "0.1.2",

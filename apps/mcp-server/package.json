@@ -14,7 +14,7 @@
   "keywords": ["mcp", "crystal-reports", "reporting", "typescript"],
   "type": "module",
   "main": "./dist/index.js",
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": ["dist", "service", "README.md", "LICENSE"],
   "publishConfig": {
     "access": "public"
   },
@@ -26,12 +26,12 @@
     "dev": "tsc -p tsconfig.json --watch",
     "start": "node dist/index.js",
     "pretest": "npm run build --workspace=@report-intelligence/crystal-client && npm run build",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=1",
     "lint": "eslint src --ext .ts"
   },
   "engines": { "node": ">=20.0.0" },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.1",
     "@report-intelligence/core": "^0.1.0",
     "@report-intelligence/crystal-client": "^0.1.0",
     "@report-intelligence/plugin-api": "^0.1.0",

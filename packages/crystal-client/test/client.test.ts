@@ -16,6 +16,15 @@ function createClient(requestTimeoutMs = 1_000): CrystalWorkerClient {
 }
 
 describe("CrystalWorkerClient", () => {
+  it("reconnects after a timed-out worker without stale exit events breaking the new process", async () => {
+    const client = createClient();
+    try {
+      await Promise.all([client.connect(), client.connect()]);
+      await expect(client.request("delay", [], undefined, 20)).rejects.toMatchObject({ code: "WORKER_TIMEOUT" });
+      await client.connect();
+      expect((await client.readReport("C:/reports/sample.rpt")).format).toBe("crystal");
+    } finally { await client.disconnect(); }
+  });
   it("models stored procedures without pretending their server-side SQL is embedded", () => {
     const storedProcedure = CrystalDataSourceSchema.parse({
       name: "USR_RPT_ACC_AccStatmentS;1",

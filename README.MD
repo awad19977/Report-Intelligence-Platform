@@ -2,6 +2,8 @@
 
 Inspect Crystal Reports `.rpt` files from your coding assistant. The current release is a read-only MCP server with 10 tools for report structure, data sources, SQL commands, parameters, formulas, sections, objects, subreports, and running totals.
 
+The development checkout completes the v1 implementation with **16 tools**, functional CLI inspection/analysis/search, authenticated HTTPS remote access, and an optional Windows service host. Sanitized real-report regression fixtures are excluded by user decision. These changes are not yet published to npm. See the [completion record](docs/v1-completion-2026-10-20.md), [analysis guide](docs/intelligence-tools.md), and [remote setup](docs/remote-workers.md).
+
 **Try it on Windows x64** with Node.js 20+ and a compatible, separately installed SAP Crystal Reports runtime:
 
 ```powershell
@@ -24,6 +26,8 @@ The universal Report IR, multi-engine runtime, generalized plugin process manage
 
 See [CRYSTAL_MCP_V1_PLAN.md](CRYSTAL_MCP_V1_PLAN.md) for the authoritative implementation plan. When older planning or research documents conflict with it, the v1 plan takes precedence.
 
+The [initial readiness review](docs/v1-readiness-review-2026-10-19.md) records the gaps found before this implementation pass; the [completion record](docs/v1-completion-2026-10-20.md) records their disposition and remaining environment checks. The [proposed v2 editing plan](CRYSTAL_MCP_V2_PLAN.md) defines verified save-as editing; editing is not implemented or enabled yet.
+
 ## Architecture Overview
 
 ```
@@ -39,11 +43,9 @@ report-intelligence-platform/
 │   └── sdk/                 # SDK for building plugins
 ├── docs/                    # Public protocols and developer documentation
 ├── tests/                   # Public integration tests and fixture metadata
-├── 00 Research/             # Research documentation
-├── 01 Specifications/       # Technical specifications
-├── 02 Architecture/         # Architecture decisions
-├── 03 Notes/                # Development notes
-└── 04 Images/               # Diagrams and images
+├── distributions/           # Reviewed binary-only Community worker
+├── scripts/                 # Packaging and real-runtime verification
+└── 00 Research/             # Research documentation
 ```
 
 ## Quick Start
@@ -87,7 +89,7 @@ The MCP server prefers an installed Pro worker when available, then a Store-inst
 
 ### Using the CLI
 
-`rip doctor`, `rip mcp`, and `rip agents install` are implemented. Report reading, search, documentation, validation, and export CLI commands remain placeholders; use the MCP server for report extraction.
+The development CLI implements report reading, formulas, parameters, SQL extraction, dependencies, Markdown documentation, indexed search, structural validation, integrity, local/remote diagnostics, MCP and HTTPS hosting. See the [CLI/tool guide](docs/intelligence-tools.md). Runtime export remains a later capability and returns an explicit unsupported error.
 
 ## Delivery Roadmap
 
@@ -132,23 +134,17 @@ Successful tool calls return extracted data in the first text content item. When
 
 Formula dependencies are classified as fields, formulas, parameters, running totals, or SQL expressions. Database table links and report custom functions are included in the full report model; SDK limitations are surfaced with `UNSUPPORTED_DATABASE_JOINS`, `UNSUPPORTED_SUBREPORT_LINKS`, or `UNSUPPORTED_CUSTOM_FUNCTIONS` warnings.
 
-The following capabilities are planned and will be advertised only after their worker-backed implementations meet the same validation and error-handling standard:
+### Available in the development checkout
 
-### Planned read operations
-
-### Search Operations
+- `analyze_dependencies` - Deterministic scoped dependency graph with unresolved references
 - `search_reports` - Search across multiple reports
 - `search_in_report` - Search within a single report
+- `generate_documentation` - Generate Markdown from extracted metadata and warnings
+- `validate_report` - Validate extracted structure; does not compile formulas or query databases
+- `check_integrity` - Verify source hashes around a structural read
 
-### Documentation
-- `generate_documentation` - Generate docs (markdown/html/openapi)
-
-### Validation
-- `validate_report` - Validate report integrity
-- `check_integrity` - Check file integrity
-
-### Export
-- `export_report` - Export to PDF, Excel, Word, etc.
+### Future export capability
+- `export_report` - Runtime PDF/Excel/Word export is not advertised in v1
 
 ### Modification (future safe-editing milestone)
 - `update_parameter` - Update parameter values

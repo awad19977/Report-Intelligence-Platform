@@ -13,6 +13,7 @@ import {
   type WorkerWarning,
 } from "./protocol.js";
 import {
+  redactSecrets,
   CrystalReadOptionsSchema,
   CrystalReportSchema,
   CrystalSqlQuerySchema,
@@ -91,6 +92,7 @@ export class CrystalWorkerClient extends EventEmitter {
   private sequence = 0;
   private connected = false;
   private stopping = false;
+  private connecting?: Promise<void>;
 
   constructor(private readonly config: CrystalWorkerClientConfig) {
     super();
@@ -101,6 +103,11 @@ export class CrystalWorkerClient extends EventEmitter {
   }
 
   async connect(): Promise<void> {
+    if (!this.connecting) this.connecting = this.startProcess().finally(() => { this.connecting = undefined; });
+    return this.connecting;
+  }
+
+  private async startProcess(): Promise<void> {
     if (this.connected) return;
     if (this.startup) {
       throw new CrystalWorkerError("WORKER_START_FAILED", "Worker startup is already in progress");
@@ -149,14 +156,16 @@ export class CrystalWorkerClient extends EventEmitter {
         return;
       }
 
+      const child = this.process;
       this.process.stdout.setEncoding("utf8");
-      this.process.stdout.on("data", (chunk: string) => this.handleData(chunk));
+      this.process.stdout.on("data", (chunk: string) => { if (this.process === child) this.handleData(chunk); });
       this.process.stderr.setEncoding("utf8");
       this.process.stderr.on("data", (chunk: string) => {
         const message = chunk.trim();
-        if (message) this.config.logger?.debug?.("Crystal worker stderr", { message });
+        if (message) this.config.logger?.debug?.("Crystal worker stderr", { message: redactSecrets(message) });
       });
       this.process.once("error", (cause) => {
+        if (this.process !== child) return;
         this.failProtocol(new CrystalWorkerError(
           "WORKER_START_FAILED",
           "Crystal worker process failed",
@@ -164,7 +173,7 @@ export class CrystalWorkerClient extends EventEmitter {
           { cause },
         ));
       });
-      this.process.once("close", (code, signal) => this.handleClose(code, signal));
+      this.process.once("close", (code, signal) => { if (this.process === child) this.handleClose(code, signal); });
     });
   }
 
@@ -355,8 +364,7 @@ export class CrystalWorkerClient extends EventEmitter {
 
     return new Promise<CrystalWorkerResult<T>>((resolve, reject) => {
       const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(new CrystalWorkerError(
+        this.failProtocol(new CrystalWorkerError(
           "WORKER_TIMEOUT",
           `Crystal worker command '${command}' timed out after ${timeoutMs} ms`,
           true,

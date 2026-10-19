@@ -4,6 +4,8 @@ Model Context Protocol server for validated, read-only Crystal Reports inspectio
 
 The server exposes metadata, data sources, SQL, parameters, formulas, sections, objects, subreports, and running totals through a Windows worker. On Windows x64, npm installs and discovers the free-to-use Community worker as an optional dependency. The worker is binary-only and separately licensed. SAP Crystal Reports runtime components are not included.
 
+The development checkout also exposes `analyze_dependencies`, `generate_documentation`, `search_in_report`, `search_reports`, `validate_report` and `check_integrity` (16 tools total). It supports authenticated HTTPS hosting and a portable stdio proxy, plus an optional Windows service launcher. See [tool semantics](../../docs/intelligence-tools.md) and [deployment/configuration](../../docs/remote-workers.md). These additions require updated package publication before they are available from the existing npm release.
+
 ## Install
 
 ```sh
