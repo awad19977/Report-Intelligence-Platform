@@ -57,3 +57,7 @@ Requests are restricted to canonical paths beneath the configured allowed roots,
 ## License
 
 The MCP server is LGPL-3.0-only. Community and Pro worker binaries use their own licenses and are not part of the LGPL-covered source.
+
+## Experimental local editor
+
+A separate private worker build can add `preview_report_edits`, `edit_report` and `get_edit_operation` when `RIP_ENABLE_REPORT_EDITING=true` and explicit `RIP_ALLOWED_WRITE_ROOTS` are configured. Default/Community and HTTPS deployments remain read-only. See [scope, setup and verification limits](../../docs/experimental-editing.md).

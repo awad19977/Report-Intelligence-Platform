@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { access } from "node:fs/promises";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { z, type ZodType } from "zod";
+import { EDIT_CAPABILITY, ReportEditInputSchema, ReportEditPreviewSchema, ReportEditResultSchema, EditOperationIdSchema, EditOperationStatusSchema, type ReportEditInput } from "./editing.js";
 import {
   WORKER_PROTOCOL_VERSION,
   WorkerErrorEnvelopeSchema,
@@ -62,6 +63,7 @@ export class CrystalWorkerError extends Error {
 }
 
 interface PendingRequest {
+  mutation: boolean;
   resolve: (value: unknown, warnings: WorkerWarning[]) => void;
   reject: (error: Error) => void;
   timer: NodeJS.Timeout;
@@ -93,6 +95,7 @@ export class CrystalWorkerClient extends EventEmitter {
   private connected = false;
   private stopping = false;
   private connecting?: Promise<void>;
+  private advertisedCapabilities = new Set<string>();
 
   constructor(private readonly config: CrystalWorkerClientConfig) {
     super();
@@ -100,6 +103,27 @@ export class CrystalWorkerClient extends EventEmitter {
 
   get isConnected(): boolean {
     return this.connected;
+  }
+
+  supports(capability: string): boolean { return this.connected && this.advertisedCapabilities.has(capability); }
+
+  async previewReportEdits(input: ReportEditInput) {
+    this.requireEditing();
+    return this.requestWithWarnings("preview_report_edits", [ReportEditInputSchema.parse(input)], ReportEditPreviewSchema);
+  }
+
+  async editReport(input: ReportEditInput) {
+    this.requireEditing();
+    return this.requestWithWarnings("edit_report", [ReportEditInputSchema.parse(input)], ReportEditResultSchema);
+  }
+
+  async getEditOperation(operationId: string) {
+    this.requireEditing();
+    return this.requestWithWarnings("get_edit_operation", [{ operationId: EditOperationIdSchema.parse(operationId) }], EditOperationStatusSchema);
+  }
+
+  private requireEditing() {
+    if (!this.supports(EDIT_CAPABILITY)) throw new CrystalWorkerError("UNSUPPORTED_FEATURE", "This worker does not support experimental report editing");
   }
 
   async connect(): Promise<void> {
@@ -364,14 +388,16 @@ export class CrystalWorkerClient extends EventEmitter {
 
     return new Promise<CrystalWorkerResult<T>>((resolve, reject) => {
       const timer = setTimeout(() => {
+        const mutation = command === "edit_report";
         this.failProtocol(new CrystalWorkerError(
-          "WORKER_TIMEOUT",
-          `Crystal worker command '${command}' timed out after ${timeoutMs} ms`,
-          true,
+          mutation ? "EDIT_OUTCOME_UNKNOWN" : "WORKER_TIMEOUT",
+          mutation ? "Edit outcome is unknown; reconnect and query get_edit_operation before retrying" : `Crystal worker command '${command}' timed out after ${timeoutMs} ms`,
+          !mutation,
         ));
       }, timeoutMs);
 
       this.pending.set(id, {
+        mutation: command === "edit_report",
         timer,
         warnings: [],
         resolve: (result, warnings) => {
@@ -382,8 +408,8 @@ export class CrystalWorkerClient extends EventEmitter {
             });
           } catch (cause) {
             reject(new CrystalWorkerError(
-              "INTERNAL_ERROR",
-              `Crystal worker returned an invalid '${command}' response`,
+              command === "edit_report" ? "EDIT_OUTCOME_UNKNOWN" : "INTERNAL_ERROR",
+              command === "edit_report" ? "Edit reply could not be verified; query get_edit_operation" : `Crystal worker returned an invalid '${command}' response`,
               false,
               { cause },
             ));
@@ -399,9 +425,9 @@ export class CrystalWorkerClient extends EventEmitter {
         clearTimeout(pending.timer);
         this.pending.delete(id);
         pending.reject(new CrystalWorkerError(
-          "WORKER_DISCONNECTED",
+          pending.mutation ? "EDIT_OUTCOME_UNKNOWN" : "WORKER_DISCONNECTED",
           "Failed to write to the Crystal worker",
-          true,
+          !pending.mutation,
           { cause: error },
         ));
       });
@@ -473,6 +499,7 @@ export class CrystalWorkerClient extends EventEmitter {
         return;
       }
       this.connected = true;
+      this.advertisedCapabilities = new Set(ready.data.capabilities);
       this.finishStartup();
       this.emit("ready", ready.data);
       return;
@@ -553,7 +580,8 @@ export class CrystalWorkerClient extends EventEmitter {
     this.connected = false;
     for (const [id, pending] of this.pending) {
       clearTimeout(pending.timer);
-      pending.reject(error);
+      pending.reject(pending.mutation && error.code !== "EDIT_OUTCOME_UNKNOWN"
+        ? new CrystalWorkerError("EDIT_OUTCOME_UNKNOWN", "Edit outcome is unknown; query get_edit_operation before retrying", false, { cause: error }) : error);
       this.pending.delete(id);
     }
 

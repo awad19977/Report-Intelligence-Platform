@@ -26,7 +26,7 @@ The universal Report IR, multi-engine runtime, generalized plugin process manage
 
 See [CRYSTAL_MCP_V1_PLAN.md](CRYSTAL_MCP_V1_PLAN.md) for the authoritative implementation plan. When older planning or research documents conflict with it, the v1 plan takes precedence.
 
-The [initial readiness review](docs/v1-readiness-review-2026-10-19.md) records the gaps found before this implementation pass; the [completion record](docs/v1-completion-2026-10-20.md) records their disposition and remaining environment checks. The [proposed v2 editing plan](CRYSTAL_MCP_V2_PLAN.md) defines verified save-as editing; editing is not implemented or enabled yet.
+The [initial readiness review](docs/v1-readiness-review-2026-10-19.md) records the gaps found before this implementation pass; the [completion record](docs/v1-completion-2026-10-20.md) records their disposition and remaining environment checks. The [v2 plan](CRYSTAL_MCP_V2_PLAN.md) is now in progress. The first [experimental local editor](docs/experimental-editing.md) supports verified save-as and one-run text changes through a separate private worker build. Editing remains disabled by default and is absent from the Community binary.
 
 ## Architecture Overview
 

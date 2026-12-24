@@ -24,6 +24,7 @@ import { doctorCommand } from "./doctor.js";
 import { AnalysisTools, analysisToolDefinitions } from "./analysis-tools.js";
 import { ReportIndex } from "./report-index.js";
 import { serveRemote, proxyRemote } from "./remote.js";
+import { EditingTools, editingToolDefinitions } from "./editing-tools.js";
 import { loadConfiguration } from "./config.js";
 
 const ALL_LOG_LEVELS = ["error", "warn", "info", "http", "verbose", "debug", "silly"];
@@ -83,6 +84,8 @@ interface ServerConfig {
   allowedReportRoots: string[];
   maxReportBytes: number;
   index: ReportIndex;
+  editingEnabled: boolean;
+  writeRoots: string[];
 }
 
 class ToolError extends Error {
@@ -93,13 +96,16 @@ class ToolError extends Error {
 }
 
 function createServer(worker: CrystalWorkerClient, config: ServerConfig): Server {
+  const editing = new EditingTools(worker, config.editingEnabled, config.writeRoots, (file) => authorizeReportPath(file, config));
   const analysis = new AnalysisTools(worker, config.allowedReportRoots, config.index, (file) => authorizeReportPath(file, config));
   const server = new Server(
     { name: "report-intelligence-platform", version: "0.1.2" },
     { capabilities: { tools: {} } },
   );
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    if (!worker.isConnected) await worker.connect();
+    return {
     tools: [
       {
         name: "read_report",
@@ -226,8 +232,10 @@ function createServer(worker: CrystalWorkerClient, config: ServerConfig): Server
         },
       },
       ...analysisToolDefinitions,
+      ...(editing.available ? editingToolDefinitions : []),
     ],
-  }));
+    };
+  });
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (
@@ -242,12 +250,17 @@ function createServer(worker: CrystalWorkerClient, config: ServerConfig): Server
       && request.params.name !== "read_subreports"
       && request.params.name !== "read_running_totals"
       && !analysis.has(request.params.name)
+      && !editing.has(request.params.name)
     ) {
       return toolFailure("UNSUPPORTED_FEATURE", `Tool '${request.params.name}' is not available in this milestone`);
     }
 
     try {
       if (!worker.isConnected) await worker.connect();
+      if (editing.has(request.params.name)) {
+        const result = await editing.call(request.params.name, request.params.arguments ?? {});
+        return toolSuccess(redactSecrets(result.data), result.warnings);
+      }
       if (analysis.has(request.params.name)) {
         const result = await analysis.call(request.params.name, request.params.arguments ?? {});
         return toolSuccess(redactSecrets(result.data), result.warnings);
@@ -466,6 +479,9 @@ async function main(): Promise<void> {
     explicitPath: process.env["CRYSTAL_WORKER_PATH"],
   });
 
+  const editingEnabled = process.env["RIP_ENABLE_REPORT_EDITING"] === "true" && process.argv[2] !== "serve";
+  if (editingEnabled && !process.env["RIP_ALLOWED_WRITE_ROOTS"]?.trim()) throw new Error("RIP_ALLOWED_WRITE_ROOTS must be configured explicitly for editing");
+  const writeRoots = editingEnabled ? await resolveAllowedRoots(process.env["RIP_ALLOWED_WRITE_ROOTS"]) : [];
   const worker = new CrystalWorkerClient({
     workerPath: resolution.workerPath,
     workerArgs: parseWorkerArgs(process.env["CRYSTAL_WORKER_ARGS"]),
@@ -473,13 +489,14 @@ async function main(): Promise<void> {
     requestTimeoutMs: parsePositiveInteger(process.env["CRYSTAL_WORKER_TIMEOUT_MS"], 60_000),
     shutdownTimeoutMs: parsePositiveInteger(process.env["CRYSTAL_WORKER_SHUTDOWN_TIMEOUT_MS"], 3_000),
     logger,
+    env: { RIP_ENABLE_REPORT_EDITING: editingEnabled ? "true" : "false" },
   });
 
   const allowedReportRoots = await resolveAllowedRoots(process.env["RIP_ALLOWED_REPORT_ROOTS"]);
   const workerFile = await stat(resolution.workerPath);
   const indexKey = createHash("sha256").update(JSON.stringify([allowedReportRoots, resolution.workerPath, workerFile.size, workerFile.mtimeMs, process.env["CRYSTAL_WORKER_ARGS"]])).digest("hex");
   const config: ServerConfig = {
-    allowedReportRoots,
+    allowedReportRoots, editingEnabled, writeRoots,
     maxReportBytes: parsePositiveInteger(process.env["RIP_MAX_REPORT_BYTES"], DEFAULT_MAX_REPORT_BYTES),
     index: new ReportIndex(process.env["RIP_INDEX_PATH"] === "off" ? undefined : process.env["RIP_INDEX_PATH"] ?? path.join(homedir(), ".cache", "report-intelligence", `${indexKey}.json`), `v1-intelligence-1:${indexKey}`),
   };

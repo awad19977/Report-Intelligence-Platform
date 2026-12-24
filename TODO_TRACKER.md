@@ -24,14 +24,17 @@ Final configured verification: typecheck and all-workspace build passed; **51 te
 - [x] Add groups, sorts, selection, summaries, parameter defaults and static formatting; explicitly warn about unsupported conditional-formatting details.
 - [x] Wire extraction, analysis, documentation, search, validation and integrity CLI commands; runtime export returns explicit unsupported status.
 
-## Version 2 editing proposal
+## Version 2: experimental text-editing slice
+
+Verification on 2026-10-20: full typecheck/build passed, 59 configured tests passed, and the real SDK save/reopen/text/crash-reconciliation checks passed. Default worker compilation stays read-only; an older v1 client can still read the new private worker. The Community binary checksum remains unchanged. See [the current scope and setup](docs/experimental-editing.md).
 
 - [x] Write the [v2 editing plan](CRYSTAL_MCP_V2_PLAN.md), including public/private ownership and staged operation scope.
-- [ ] Prove no-op save-as/reopen and independent verification snapshots on cleared real fixtures.
-- [ ] Define strict edit contracts, capability negotiation, separate write roots, source-hash checks, and operation reconciliation.
-- [ ] Implement one existing plain-text object edit with verified save-as and no-clobber output publication.
+- [x] Prove no-op save-as/reopen and SDK definition checks on temporary private report copies. Sanitized fixtures remain excluded; verification limits are explicit.
+- [x] Define strict text/save-as contracts, capability negotiation, separate host/worker write-root checks, source locks/hashes, and durable operation reconciliation.
+- [x] Implement existing main-report one-run text edits with verified save-as and no-clobber output publication.
 - [ ] Add verified formula replacement, typed parameter defaults/prompts, and narrow formatting incrementally.
-- [ ] Pass failure, compatibility, packaging, fresh-install, and licensed-runtime gates before advertising editing.
+- [x] Verify capability/enablement gates, old-worker rejection, mutation timeout/disconnect semantics, existing-output/stale-input/batch rejection, cross-process status and crashes before/after publication.
+- [ ] Complete the wider SDK/runtime/visual matrix and edition packaging before promoting the experiment to a released editor.
 
 ## Milestone 0: Planning alignment
 
@@ -138,4 +141,4 @@ Final configured verification: typecheck and all-workspace build passed; **51 te
 
 ## Current next task
 
-Proceed to the proposed v2 verified save-as editing milestone when development continues. V1 code, local real-report acceptance, HTTPS authentication, native Linux protocol access, optional service console lifecycle and fresh package-consumer checks are complete. Sanitized fixtures remain excluded; native macOS CI and actual service-account/SCM deployment checks remain explicitly unverified. Nothing has been published or pushed.
+The first v2 text-editing slice is implemented; see [experimental setup and verification](docs/experimental-editing.md). Next, expand the fixture/runtime and visual checks, then implement formula replacement. V1 code, local real-report acceptance, HTTPS authentication, native Linux protocol access, optional service console lifecycle and fresh package-consumer checks are complete. Sanitized fixtures remain excluded; native macOS CI and actual service-account/SCM deployment checks remain explicitly unverified. Nothing has been published or pushed.

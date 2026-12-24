@@ -1,8 +1,8 @@
 # Crystal MCP v2: verified report editing
 
-Status: Proposed implementation plan, prepared 2026-10-19. The user requested review and planning first; editing is not implemented or enabled by this document.
+Status: In progress, 2026-10-20. The user authorized implementation. The first experimental local slice implements save-as, existing one-run text edits, SDK read-back checks, explicit write policy and operation recovery. See [setup, limits and verification](docs/experimental-editing.md). Formula/parameter/formatting work and release packaging remain pending.
 
-The current reading baseline and remaining v1 work are documented in the [v1 readiness review](docs/v1-readiness-review-2026-10-19.md). The [v1 delivery plan](CRYSTAL_MCP_V1_PLAN.md) remains the record of original commitments. This proposal defines a local editing milestone and does not silently declare those commitments complete.
+The v1 baseline is documented in the [completion record](docs/v1-completion-2026-10-20.md). The [v1 delivery plan](CRYSTAL_MCP_V1_PLAN.md) remains the record of original commitments. This proposal defines a local editing milestone and does not silently declare those commitments complete.
 
 ## Product outcome
 
@@ -111,7 +111,7 @@ Record whether saved data existed and verify the selected preservation policy. R
 
 ## Timeout and recovery semantics
 
-The current client drops timed-out requests and marks the timeout retryable. That behavior cannot be reused unchanged for writes.
+Read timeouts terminate the failed worker and may be retried explicitly. Edit timeouts, malformed success replies and worker exits now produce non-retryable `EDIT_OUTCOME_UNKNOWN`; clients must reconcile by operation ID.
 
 Use a caller-supplied operation ID bound to source hash, output path, and canonical edit payload. The same ID and payload may reconcile the existing result; the same ID with a different payload must fail. Maintain enough durable state to distinguish not started, in progress, failed, and verified/published after process restart. A completed output hash should participate in reconciliation.
 
@@ -183,6 +183,10 @@ Mock tests prove orchestration and rejection paths. They cannot establish `.rpt`
 
 SQL command editing, connection replacement, schema migration, formula/object renaming, structural object/section insertion or deletion, arbitrary script execution, blank-report generation, visual designer, remote editing, and multi-engine conversion are outside this initial plan. Template-based generation can follow once safe editing is proven.
 
-## Immediate next task
+## Current slice and next task
 
-Complete milestone A, beginning with dependency remediation and a cleared fixture for a no-op save plus a single plain-text edit. The first implementation must prove the saved report through the real SDK; adding only MCP schemas or mocked edit responses is not completion.
+The first local text/save-as path is implemented through the private experimental worker, typed client, MCP preview/apply and operation status. The unchanged Community worker stays read-only. No sanitized public fixtures were created, per the user exclusion. Real private-copy tests cover save/reopen, exact text read-back, source preservation, no-clobber, scope enforcement, partial-batch rejection and process-crash reconciliation.
+
+Verification has a narrow explicit exception for undefined values of the SDK-hidden CubeBuilderType option; no other option fields are dropped. A local stress report with unsupported data-definition changes is rejected rather than published. These constraints and the absence of visual/saved-row equivalence proof keep the feature experimental.
+
+Next: broaden the supported-runtime/visual matrix, then implement existing formula replacement with its own validation/read-back gate. Edition packaging and release versions remain separate decisions; nothing has been published.

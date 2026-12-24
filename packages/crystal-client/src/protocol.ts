@@ -16,6 +16,15 @@ export const WorkerErrorCodeSchema = z.enum([
   "UNSUPPORTED_FEATURE",
   "INVALID_ARGUMENT",
   "INTERNAL_ERROR",
+  "EDIT_SOURCE_CONFLICT",
+  "EDIT_TARGET_NOT_FOUND",
+  "EDIT_UNSUPPORTED_TARGET",
+  "EDIT_OUTPUT_EXISTS",
+  "EDIT_VERIFICATION_FAILED",
+  "EDIT_OPERATION_CONFLICT",
+  "EDIT_OUTCOME_UNKNOWN",
+  "EDIT_ACCESS_DENIED",
+  "EDIT_SAVE_FAILED",
 ]);
 
 export type WorkerErrorCode = z.infer<typeof WorkerErrorCodeSchema>;

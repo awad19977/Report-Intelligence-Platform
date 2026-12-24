@@ -6,7 +6,7 @@ Deliver Crystal MCP v1: a production-ready MCP server that lets AI agents read a
 
 The authoritative detailed plan is [CRYSTAL_MCP_V1_PLAN.md](CRYSTAL_MCP_V1_PLAN.md). This file provides the implementation order and current-state summary.
 
-Current evidence: [2026-10-20 completion record](docs/v1-completion-2026-10-20.md). V1 implementation is complete under the requested sanitized-fixture exclusion; target platform/deployment limits are recorded explicitly. The [v2 editing plan](CRYSTAL_MCP_V2_PLAN.md) remains proposed and editing is not enabled.
+Current evidence: [2026-10-20 completion record](docs/v1-completion-2026-10-20.md). V1 implementation is complete under the requested sanitized-fixture exclusion; target platform/deployment limits are recorded explicitly. The first [experimental v2 text/save-as slice](docs/experimental-editing.md) is implemented in a separate private build; default/Community operation stays read-only.
 
 ## Scope correction
 
@@ -199,4 +199,4 @@ Crystal MCP v1 is not complete until:
 
 ## Next implementation task
 
-V1 source work is complete with the requested fixture exclusion. Continue with the first verified text-object save-as slice in the [v2 proposal](CRYSTAL_MCP_V2_PLAN.md); preserve the source and prove output persistence before exposing edits. Keep platform/deployment evidence separate from code completion, and select fresh package versions before any future publication.
+V1 source work is complete with the requested fixture exclusion. The first local text/save-as slice in the [v2 plan](CRYSTAL_MCP_V2_PLAN.md) is implemented and opt-in; expand runtime/visual evidence next, then add formula replacement. Keep platform/deployment evidence separate from code completion, and select fresh package versions before any future publication.

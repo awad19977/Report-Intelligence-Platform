@@ -2,7 +2,7 @@
 
 This roadmap implements the active Crystal MCP v1 plan. Detailed acceptance criteria are in [CRYSTAL_MCP_V1_PLAN.md](CRYSTAL_MCP_V1_PLAN.md).
 
-Status refreshed 2026-10-20 from the [completion record](docs/v1-completion-2026-10-20.md). Sanitized real-report regression fixtures are excluded by user request. The [v2 editing plan](CRYSTAL_MCP_V2_PLAN.md) is proposed; implementation is pending.
+Status refreshed 2026-10-20 from the [completion record](docs/v1-completion-2026-10-20.md). Sanitized real-report regression fixtures are excluded by user request. The [v2 editing plan](CRYSTAL_MCP_V2_PLAN.md) is in progress; the first local text/save-as slice is experimental and disabled by default.
 
 ## Milestone 0: Planning alignment
 
@@ -73,7 +73,7 @@ Definition of done: local Windows and remote cross-platform deployments use the 
 
 ## Milestone 5: Safe editing
 
-Status: Proposed as v2; no editing implementation enabled. See [CRYSTAL_MCP_V2_PLAN.md](CRYSTAL_MCP_V2_PLAN.md) for contracts, sequencing, and verification gates.
+Status: Experimental local save-as/text slice implemented in a separate private build, with MCP preview/apply, SDK comparisons and operation recovery. Disabled by default; Community stays read-only. Formula/parameter/formatting edits and release qualification remain pending. See [experimental setup](docs/experimental-editing.md).
 
 - Save-as by default.
 - Formula updates.
